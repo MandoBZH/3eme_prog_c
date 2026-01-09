@@ -1,36 +1,30 @@
 #include <stdio.h>
 #include <stdlib.h>
 #include <string.h>
+#include <time.h>
 
-#define TOTAL_TILES 33
-#define TOTAL_STREETS 8
-#define TOTAL_PLAYERS 3
+#define TOTAL_TILES 40   
+#define TOTAL_PLAYERS 4
+#define MONEY_DEPART 1500
 
-
+#define SPE 0
+#define PRO 1
 
 
 struct Player {
-    int id;            
-    int money;         
-    int position;      
+    int id;
+    int money;
+    int position;
 };
 
 struct Tile {
-    int id;            
-    char name[200];     
-    char type[15];     
-    int street_id;     
-    int cost;          
-    int rent;          
-    int owner;         
-};
-
-
-struct Street {
-    int id;            
-    char name[20];     
-    int cost;          
-    int rent;          
+    int id;
+    char name[200];
+    int type;          
+    int street_id;
+    int cost;
+    int rent;
+    int owner;
 };
 
 
@@ -45,121 +39,437 @@ struct Street {
 
 
 
-// ---- Initialization Functions ----
 
-// Init colors / street sets
-void init_streets(struct Street streets[]) {
-    for(int i = 0; i < TOTAL_STREETS; i++) {
-        streets[i].id = i;
-        sprintf(streets[i].name, "Street %d", i);
-        streets[i].cost = 50 + i * 50;  // ex : 50,100,150...
-        streets[i].rent = 5 + i * 5;    // ex : 5,10,15...
+
+
+
+
+int afficher_possessions(struct Player joueur, struct Tile plateau[], int taillePlateau);
+void menu_propriete(struct Tile *p, struct Player *joueur);
+
+
+
+
+
+
+
+int afficher_possessions(struct Player joueur, struct Tile plateau[], int taillePlateau) {
+    printf("\n--- Propriétés du joueur %d ---\n", joueur.id);
+
+    int liste[40];
+    int count = 0;
+
+    for (int i = 0; i < taillePlateau; i++) {
+        if (plateau[i].type == PRO && plateau[i].owner == joueur.id) {
+            liste[count] = i;
+            printf("%d. %s (case %d)\n", count + 1, plateau[i].name, i);
+            count++;
+        }
     }
+
+    if (count == 0) {
+        printf("Aucune propriété.\n");
+        return -1;
+    }
+
+    int choix;
+    printf("\nChoisis une propriété : ");
+    scanf("%d", &choix);
+    choix--;
+
+    if (choix < 0 || choix >= count) {
+        printf("Choix invalide.\n");
+        return -1;
+    }
+
+    return liste[choix];
 }
 
-// Init board (simple pattern for now)
-void init_board(struct Tile board[], struct Street streets[]) {
-    for(int i = 0; i < TOTAL_TILES; i++) {
-        board[i].id = i;
 
-        if(i % 3 == 0) {
-            strcpy(board[i].type, "special");
-            sprintf(board[i].name, "Special %d", i);
-            board[i].street_id = -1;
-            board[i].cost = 0;
-            board[i].rent = 0;
-            board[i].owner = -1;
+
+
+
+void menu_propriete(struct Tile *p, struct Player *joueur) {
+    int choix;
+
+    while (1) {
+        printf("\n=== Propriété : %s ===\n", p->name);
+        printf("Prix : %d\n", p->cost);
+        printf("Loyer : %d\n", p->rent);
+
+        if (p->owner == -1)
+            printf("Propriétaire : Aucun\n");
+        else
+            printf("Propriétaire : Joueur %d\n", p->owner);
+
+        printf("\nActions :\n");
+        printf("1 - Voir détails\n");
+
+        if (p->owner == -1)
+            printf("2 - Acheter\n");
+
+        printf("0 - Retour\n");
+        printf("Choix : ");
+        scanf("%d", &choix);
+
+        if (choix == 1) {
+            printf("\n--- Détails ---\n");
+            printf("Nom : %s\n", p->name);
+            printf("Couleur : %d\n", p->street_id);
+            printf("Prix : %d\n", p->cost);
+            printf("Loyer : %d\n", p->rent);
         }
+
+        else if (choix == 2 && p->owner == -1) {
+            if (joueur->money >= p->cost) {
+                joueur->money -= p->cost;
+                p->owner = joueur->id;
+                printf("✅ Propriété achetée !\n");
+            } else {
+                printf("❌ Argent insuffisant.\n");
+            }
+        }
+
+        else if (choix == 0) {
+            break;
+        }
+
         else {
-            strcpy(board[i].type, "property");
-            board[i].street_id = (i / 3) % TOTAL_STREETS;
-            sprintf(board[i].name, "Property %d", i);
-            board[i].cost = streets[board[i].street_id].cost;
-            board[i].rent = streets[board[i].street_id].rent;
-            board[i].owner = -1;
+            printf("Choix invalide.\n");
         }
     }
 }
 
-// Init players
-void init_players(struct Player players[]) {
-    for(int i = 0; i < TOTAL_PLAYERS; i++) {
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+int main() {
+    
+    struct Tile board[TOTAL_TILES] = {
+        {0, "Zone de briefing", SPE, -1, 0, -200, -1},
+        {1, "Aérodome d'Yvrac", PRO, 1, 60, 6, -1},
+        {2, "Caisse de communauté", SPE, -1, 0, 0, -1},
+        {3, "Aérodrome de Guéret", PRO, 1, 60, 6, -1},
+        {4, "impot", SPE, -1, 0, 200, -1},
+
+        {5, "BAN Landivisiau", PRO, 0, 200, 10, -1},
+        {6, "Aérodrome de Ouessant-Kerlaouenn", PRO, 2, 100, 10, -1},
+        {7, "chance", SPE, -1, 0, 0, -1},
+        {8, "Aérodrome de Bordeaux Leognan Saucats", PRO, 2, 100, 0, -1},
+        {9, "Altiport International Courchevel", PRO, 2, 120, 0, -1},
+
+        {10, "Centre administratif de la DGAC", SPE, -1, 0, 0, -1},
+        {11, "Aéroport Brest Bretagne", PRO, 3, 140, 14, -1},
+        {12, "Service de maintenance", PRO, 9, 150, 15, -1},
+        {13, "Aéroport Rennes Bretagne", PRO, 3, 140, 14, -1},
+        {14, "Aéroport Nantes Atlantique", PRO, 3, 160, 16, -1},
+
+        {15, "BA 113 Saint-Dizier", PRO, 0, 200, 10, -1},
+        {16, "Aéroport de Tours Val de Loire", PRO, 4, 180, 18, -1},
+        {17, "Caisse de communauté", SPE, -1, 0, 0, -1},
+        {18, "Aéroport de Strasbourg Entzheim", PRO, 4, 180, 18, -1},
+        {19, "Aéroport de Lille Lesquin", PRO, 4, 200, 20, -1},
+
+        {20, "Duty Free", SPE, -1, 0, 0, -1},
+        {21, "Aéroport de Paris Beauvais Tillé", PRO, 5, 220, 22, -1},
+        {22, "chance", SPE, -1, 0, 0, -1},
+        {23, "Aéroport de Bâle Mulhouse", PRO, 5, 220, 22, -1},
+        {24, "Aéroport d’Ajaccio – Napoléon Bonaparte", PRO, 5, 240, 24, -1},
+
+        {25, "BA 118 Mont-de-Marsan", PRO, 0, 200, 10, -1},
+        {26, "Aéroport de Bordeaux-Mérignac", PRO, 6, 260, 26, -1},
+        {27, "Aéroport de Toulouse-Blagnac", PRO, 6, 260, 26, -1},
+        {28, "Service Pompier", PRO, 9, 150, 15, -1},
+        {29, "Aéroport de Paris-Le Bourget", PRO, 6, 280, 28, -1},
+
+        {30, "Procédure administrative – DGAC", SPE, -1, 0, 0, -1},
+        {31, "Aéroport de Marseille Provence", PRO, 7, 300, 30, -1},
+        {32, "Aéroport de Lyon-Saint Exupéry", PRO, 7, 300, 30, -1},
+        {33, "Caisse de communauté", SPE, -1, 0, 0, -1},
+        {34, "Aéroport de Nice Côte d'Azur", PRO, 7, 320, 32, -1},
+
+        {35, "BA 125 Istres", PRO, 0, 200, 10, -1},
+        {36, "chance", SPE, -1, 0, 0, -1},
+        {37, "Aéroport de Paris-Orly", PRO, 8, 350, 35, -1},
+        {38, "taxe aéroport", SPE, -1, 0, 100, -1},
+        {39, "Aéroport de Paris-Charles de Gaulle", PRO, 8, 400, 40, -1},
+
+    };
+
+        
+    
+    
+
+    // ------------------------ AFFICHAGE DU PLATEAU ----------------------
+   
+
+    printf("\n\n===== PLATEAU FINAL =====\n\n");
+
+    printf("\n ____________ ____________ ____________ ____________ ____________ ____________ ____________ ____________ ____________ ____________ ___________ \n");
+    printf("             |            |            |            |            |            |            |            |            |            |            \n");
+    printf("   Briefing  |    LFDY    | communauté |    LFCE    |    impot   |  BAN Landi |    LFEC    |    chance  |    LFCS    |    LFLJ    |     DGAC   \n");
+    printf("             |            |            |            |            |            |            |            |            |            |   [VISITE] \n");
+    printf("_____________|____________|____________|____________|____________|____________|____________|____________|____________|____________|____________\n");
+    printf("             |                                                                                                                    |            \n");
+    printf("    LFPG     |                                                                                                                    |    LFRB    \n");
+    printf("             |                                                                                                                    |            \n");
+    printf("_____________|                                                                                                                    |____________\n");
+    printf("             |                                                                                                                    |            \n");
+    printf("taxe aéroport|                                                                                                                    | maintenance\n");
+    printf("             |                                                                                                                    |            \n");
+    printf("_____________|                                                                                                                    |____________\n");
+    printf("             |                            __  __   ___   _   _   ___   ___   ___   _    __   __                                   |            \n");
+    printf("    LFPO     |                           |  \\/  | / _ \\ | \\ | | / _ \\ | _ \\ / _ \\ | |   \\ \\ / /                                   |    LFRN    \n");
+    printf("             |                           | |\\/| || | | ||  \\| || | | ||  _/| | | || |    \\ V /                                    |            \n");
+    printf("_____________|                           | |  | || |_| || |\\  || |_| || |  | |_| || |___  | |                                     |____________\n");
+    printf("             |                           |_|  |_| \\___/ |_| \\_| \\___/ |_|   \\___/ |_____| |_|                                     |            \n");
+    printf("   chance    |                                      -------------------------------------------------                             |    LFRS    \n");
+    printf("             |                                                                AÉROPORT DE FRANCE                                  |            \n");
+    printf("_____________|                                                                                                                    |____________\n");
+    printf("             |                                                                                                                    |            \n");
+    printf("   BA 125    |                                                                                                                    |   BA 113   \n");
+    printf("             |                                                                                                                    |            \n");
+    printf("_____________|                                                                                                                    |____________\n");
+    printf("             |                                                                                                                    |            \n");
+    printf("    LFMN     |                                                                                                                    |    LFOT    \n");
+    printf("             |                                                                                                                    |            \n");
+    printf("_____________|                                                                                                                    |____________\n");
+    printf("             |                                                                                                                    |            \n");
+    printf(" communauté  |                                                                                                                    | communauté \n");
+    printf("             |                                                                                                                    |            \n");
+    printf("_____________|                                                                                                                    |____________\n");
+    printf("             |                                                                                                                    |            \n");
+    printf("    LFLL     |                                                                                                                    |    LFST    \n");
+    printf("             |                                                                                                                    |            \n");
+    printf("_____________|                                                                                                                    |____________\n");
+    printf("             |                                                                                                                    |            \n");
+    printf("    LFML     |                                                                                                                    |    LFQQ    \n");
+    printf("             |                                                                                                                    |            \n");
+    printf("_____________|____________ ____________ ____________ ____________ ____________ ____________ ____________ ____________ ____________|____________\n");
+    printf("             |            |            |            |            |            |            |            |            |            |            \n");
+    printf("    DGAC     |    LFPB    |   Pompier  |    LFBO    |    LFBD    |   BA 118   |    LFKJ    |    LFSB    |   chance   |    LFOB    |  Duty Free \n");
+    printf("  [PRISON]   |            |            |            |            |            |            |            |            |            |            \n");
+    printf("_____________|____________|____________|____________|____________|____________|____________|____________|____________|____________|____________\n");
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+
+    srand(time(NULL));
+
+
+
+    struct Player players[TOTAL_PLAYERS];
+    for(int i=0; i<TOTAL_PLAYERS; i++){
         players[i].id = i;
-        players[i].money = 1500;
-        players[i].position = 0; // start tile
+        players[i].money = MONEY_DEPART;
+        players[i].position = 0;
     }
-}
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-// ---- Debug : Print/Check Game Data ----
-void debug_show_tiles(struct Tile board[]) {
-    printf("\n=== Board Debug ===\n");
-    for(int i = 0; i < TOTAL_TILES; i++) {
-        printf("ID %d - %s | type=%s | street=%d | cost=%d | rent=%d | owner=%d\n",
-            board[i].id, board[i].name, board[i].type, 
-            board[i].street_id, board[i].cost, board[i].rent,
-            board[i].owner);
+    printf("\n=== Plateau ===\n");
+    for(int i=0; i<TOTAL_TILES; i++){
+        printf("ID %d : %s | type=%s | rue=%d | prix=%d | loyer=%d | propriétaire=%d\n",
+            board[i].id,
+            board[i].name,
+            (board[i].type == PRO ? "PRO" : "SPE"),
+            board[i].street_id,
+            board[i].cost,
+            board[i].rent,
+            board[i].owner
+        );
     }
-}
 
-void debug_show_players(struct Player players[]) {
-    printf("\n=== Players Debug ===\n");
-    for(int i = 0; i < TOTAL_PLAYERS; i++) {
-        printf("Player %d : money=%d | position=%d\n",
+    printf("\n=== Joueurs ===\n");
+    for(int i=0; i<TOTAL_PLAYERS; i++){
+        printf("Player %d : Argent=%d | position=%d\n",
             players[i].id, players[i].money, players[i].position);
     }
+
+    printf("\n---------------------------------------------------------------------------------------------------\n");
+
+
+
+
+
+
+
+    
+    while(1){
+        for(int i=0; i<TOTAL_PLAYERS; i++){
+            int done = 0;
+            int a_lance_de = 0;   
+            int choice;
+
+                while(!done){
+
+                    
+                    printf("\n--------------------------------- Tour du joueur %d ---------------------------------\n", i+1);
+                    printf("Argent : %d\n", players[i].money);
+                    int tile_id = players[i].position;
+
+                    printf("\nVous êtes sur la case : --- %s ---\n", board[tile_id].name);
+                    printf("------------------------------------------------------\n");
+
+                if (board[tile_id].type == PRO) {
+                        printf("  - Prix : %d\n", board[tile_id].cost);
+
+                    if (board[tile_id].owner == -1)
+                        printf("  - Propriétaire : personne\n");
+                    else
+                        printf("  - Propriétaire : Joueur %d\n", board[tile_id].owner);
+
+                    printf("  - Couleur / Num de rue : %d\n", board[tile_id].street_id);
+                    printf("------------------------------------------------------\n");
+                }
+
+
+                printf("\nActions disponibles :\n");
+                printf("\n");
+                printf("--- 1 - Lancer le dé ---   --- une seul utilisation possible\n");
+                printf("\n");
+                printf("2 - Intéragire avec la case\n");
+                printf("\n");
+                printf("3 - Voir ses possessions\n");
+                printf("\n");
+                printf("4 - Passer au joueur suivant\n");
+
+
+                printf("\n");
+                printf("Votre choix : ");
+                printf("\n");
+                scanf("%d", &choice);
+
+               
+                if(choice != 1 && a_lance_de == 0){
+                    printf("\n");
+                    printf("Tu dois d'abord lancer le dé !\n");
+                    printf("\n");
+                    continue;
+                }
+
+                if (choice == 1 && a_lance_de == 1){
+                    printf("\n");
+                    printf("Tu as déja lancer le dé !\n");
+                    printf("\n");
+                    continue;
+                }
+
+                if(choice == 1){
+                
+                    int old_pos = players[i].position;
+                    int de = (rand() % 11) + 2;   
+                    printf("\n");
+                    printf(" Dé : %d\n", de);
+                    printf("\n");
+
+                    players[i].position = (players[i].position + de) % TOTAL_TILES;
+                    a_lance_de = 1;
+
+              
+                    if(old_pos + de >= TOTAL_TILES){
+                        players[i].money += 200;
+                        printf("\n");
+                        printf(" Vous avez passé par la case départ ! +200$\n");
+                        printf("\n");
+                    }
+
+                    int tile_id = players[i].position;
+
+
+                    if(board[tile_id].type == PRO && board[tile_id].owner != -1 && board[tile_id].owner != players[i].id){
+                        int loyer = board[tile_id].rent;
+                        players[i].money -= loyer;
+                        players[board[tile_id].owner].money += loyer;
+                        printf("\n");
+                        printf(" Vous payez %d$ de loyer à Joueur %d\n", loyer, board[tile_id].owner);
+                        printf("\n");
+                    }
+
+                    
+                    if(board[tile_id].type == SPE && strcmp(board[tile_id].name, "chance") == 0){
+                        players[i].money += 50;
+                        printf("\n");
+                        printf(" Chance ! Vous recevez 50$\n");
+                        printf("\n");  
+                    }   
+                }
+                
+                if (choice == 2) {
+                    int tile_id = players[i].position;
+
+                    if (board[tile_id].type == PRO) {
+                        menu_propriete(&board[tile_id], &players[i]);
+                    } else {
+                    printf("\n");
+                    printf("Cette case n'est pas une propriété.\n");
+                    printf("\n");  
+                    }
+                }
+
+                else if(choice == 3){
+                    int pos = afficher_possessions(players[i], board, TOTAL_TILES);
+                    if(pos != -1){
+                        menu_propriete(&board[pos], &players[i]);
+                    }
+                }
+                else if(choice == 4){
+                    if(a_lance_de == 0){
+                        printf("\n");
+                        printf("Tu ne peux pas finir ton tour sans lancer le dé !\n");
+                        printf("\n");
+                    } else {
+                        done = 1;
+                    }
+                }
+                else {
+                    printf("\n");
+                    printf("Choix invalide\n");
+                    printf("\n");
+                }
+
+                getchar();
+            }
+        }
+    }
 }
 
 
 
 
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-
-// ---- MAIN ----
-int main() {
-    struct Tile board[TOTAL_TILES];
-    struct Player players[TOTAL_PLAYERS];
-    struct Street streets[TOTAL_STREETS];
-
-    init_streets(streets);
-    init_board(board, streets);
-    init_players(players);
-
-    // On peut déjà parcourir et vérifier toutes les données en mémoire !
-    debug_show_tiles(board);
-    debug_show_players(players);
-
-    return 0;
-}
+//DGAC [PRISON] non fonctionnel pour des raisons de grève generale des contrôleurs aériens.
